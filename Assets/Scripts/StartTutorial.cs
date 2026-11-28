@@ -35,7 +35,7 @@ public sealed class StartTutorial : MonoBehaviour
     private Rect lastSafeArea;
     private Vector2Int lastScreenSize;
     private float pausedAt;
-    private float previousTimeScale;
+
     private bool holdsPause;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -55,10 +55,12 @@ public sealed class StartTutorial : MonoBehaviour
         BuildPanel();
         RunLanguage.Changed += RefreshLanguage;
         RefreshLanguage();
-        previousTimeScale = Time.timeScale;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        canvas.enabled = RunLanguage.PlatformReady;
+#endif
         pausedAt = Time.unscaledTime;
         holdsPause = true;
-        Time.timeScale = 0f;
+        RunPause.Set(RunPause.Reason.Tutorial, true);
         UpdateDemo();
     }
 
@@ -75,7 +77,7 @@ public sealed class StartTutorial : MonoBehaviour
         RunLanguage.Changed -= RefreshLanguage;
         if (holdsPause)
         {
-            Time.timeScale = previousTimeScale;
+            RunPause.Set(RunPause.Reason.Tutorial, false);
             holdsPause = false;
         }
 
@@ -187,8 +189,14 @@ public sealed class StartTutorial : MonoBehaviour
     private void RefreshLanguage()
     {
         titleLabel.text = RunLanguage.Get("Как прыгать", "How to jump");
-        instructionsLabel.text = RunLanguage.Get("Удерживай палец на экране и выбирай силу прыжка.",
-            "Hold to choose your jump strength.");
+#if UNITY_WEBGL && !UNITY_EDITOR
+        canvas.enabled = RunLanguage.PlatformReady;
+#endif
+        instructionsLabel.resizeTextForBestFit = true;
+        instructionsLabel.resizeTextMinSize = 14;
+        instructionsLabel.resizeTextMaxSize = 24;
+        instructionsLabel.text = RunLanguage.Get("Удерживай экран, ЛКМ или пробел. Отпусти для прыжка.",
+            "Hold touch, left mouse or Space. Release to jump.");
         playLabel.text = RunLanguage.Get("Играть", "Play");
         languageLabel.text = RunLanguage.Choice;
     }
@@ -289,10 +297,10 @@ public sealed class StartTutorial : MonoBehaviour
             : time <= fallEnd ? 1f - (time - fallStart) / (fallEnd - fallStart)
             : time < release ? (time - fallEnd) / rise : 0f;
         charge.SetValueWithoutNotify(Mathf.Lerp(charge.minValue, charge.maxValue, strength));
-        cue.text = time < rise ? RunLanguage.Get("Палец удерживается · сила растёт", "Keep holding · strength rising")
-            : time < fallStart ? RunLanguage.Get("Палец удерживается · максимум", "Keep holding · max strength")
-            : time < fallEnd ? RunLanguage.Get("Палец удерживается · сила снижается", "Keep holding · strength falling")
-            : time < release ? RunLanguage.Get("Палец удерживается · сила снова растёт", "Keep holding · strength rising again")
+        cue.text = time < rise ? RunLanguage.Get("Удерживай · сила растёт", "Keep holding · strength rising")
+            : time < fallStart ? RunLanguage.Get("Удерживай · максимум", "Keep holding · max strength")
+            : time < fallEnd ? RunLanguage.Get("Удерживай · сила снижается", "Keep holding · strength falling")
+            : time < release ? RunLanguage.Get("Удерживай · сила снова растёт", "Keep holding · strength rising again")
             : RunLanguage.Get("Отпусти, чтобы прыгнуть.", "Release to jump.");
     }
 

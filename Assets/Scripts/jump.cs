@@ -39,6 +39,7 @@ public class JumpScript : MonoBehaviour
     private bool isIncreasing = true;
     private bool isGrounded;
     private bool isCharging;
+    private bool chargingWithSpace;
     private bool jumpQueued;
     private bool hasJumped;
     private bool restarting;
@@ -83,12 +84,14 @@ public class JumpScript : MonoBehaviour
             return;
         }
 
-        if (isGrounded && Input.GetMouseButtonDown(0) && !pauseMenu.BlocksJump(Input.mousePosition))
+        if (isGrounded && !isCharging && (Input.GetKeyDown(KeyCode.Space) ||
+            (Input.GetMouseButtonDown(0) && !pauseMenu.BlocksJump(Input.mousePosition))))
         {
+            chargingWithSpace = Input.GetKeyDown(KeyCode.Space);
             isCharging = true;
         }
 
-        if (isCharging && Input.GetMouseButton(0))
+        if (isCharging && (chargingWithSpace ? Input.GetKey(KeyCode.Space) : Input.GetMouseButton(0)))
         {
             float target = isIncreasing ? maxJumpForce : MinimumCharge;
             float rate = isIncreasing ? jumpForceIncreaseRate : jumpForceDecreaseRate;
@@ -99,7 +102,7 @@ public class JumpScript : MonoBehaviour
             }
         }
 
-        if (isCharging && Input.GetMouseButtonUp(0))
+        if (isCharging && (chargingWithSpace ? Input.GetKeyUp(KeyCode.Space) : Input.GetMouseButtonUp(0)))
         {
             jumpQueued = true;
             isCharging = false;
@@ -297,10 +300,11 @@ public class JumpScript : MonoBehaviour
             Collider2D target = !usedRewardedRevive && score >= 6 && ads.Ready ? ReviveTarget() : null;
             if (target != null)
             {
-                pauseMenu.OfferRevive(() => ads.Show(earned =>
+                pauseMenu.OfferRevive(() => ads.Show(result =>
                 {
+                    if (result == RunAds.Result.Error) { pauseMenu.VideoUnavailable(); return; }
                     pauseMenu.EndOffer();
-                    if (!earned || target == null) { SceneManager.LoadScene(buildIndex); return; }
+                    if (result != RunAds.Result.Earned || target == null) { SceneManager.LoadScene(buildIndex); return; }
                     usedRewardedRevive = true;
                     Bounds playerBounds = GetComponent<Collider2D>().bounds;
                     rb.position += new Vector2(target.bounds.center.x - playerBounds.center.x,
@@ -330,6 +334,7 @@ public class JumpScript : MonoBehaviour
         {
             highScore = score;
             PlayerPrefs.SetInt(HighScoreKey, highScore);
+            PlayerPrefs.Save();
         }
 
         if (effect != null)

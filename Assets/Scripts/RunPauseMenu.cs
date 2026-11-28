@@ -14,8 +14,8 @@ public sealed class RunPauseMenu : MonoBehaviour
     private Text resumeLabel;
     private Text soundLabel;
     private Text hapticsLabel;
-    private float previousTimeScale;
-    private bool wasAudioPaused;
+    private Text watchLabel;
+
     private bool paused;
 
     internal void Initialize()
@@ -67,10 +67,17 @@ public sealed class RunPauseMenu : MonoBehaviour
         reviveTitle.resizeTextMinSize = 18;
         reviveTitle.resizeTextMaxSize = 30;
         reviveTitle.resizeTextForBestFit = true;
-        Option(revivePanel, "Watch", 0f, () => { revivePanel.gameObject.SetActive(false); watch(); }, true)
-            .text = RunLanguage.Get("Посмотреть рекламу", "Watch ad");
+        watchLabel = Option(revivePanel, "Watch", 0f, () => { revivePanel.gameObject.SetActive(false); watch(); }, true);
+        watchLabel.text = RunLanguage.Get("Посмотреть рекламу", "Watch ad");
         Option(revivePanel, "Restart", -58f, restart, false)
             .text = RunLanguage.Get("Начать заново", "Start again");
+    }
+
+    internal void VideoUnavailable()
+    {
+        revivePanel.gameObject.SetActive(true);
+        watchLabel.text = RunLanguage.Get("Видео недоступно", "Video unavailable");
+        watchLabel.GetComponentInParent<Button>().interactable = false;
     }
 
     internal void EndOffer()
@@ -105,13 +112,11 @@ public sealed class RunPauseMenu : MonoBehaviour
             return;
         }
 
-        previousTimeScale = Time.timeScale;
-        wasAudioPaused = AudioListener.pause;
+
         paused = true;
         overlay.SetAsLastSibling();
         overlay.gameObject.SetActive(true);
-        Time.timeScale = 0f;
-        AudioListener.pause = true;
+        RunPause.Set(RunPause.Reason.Menu, true);
     }
 
     private void Close()
@@ -121,8 +126,7 @@ public sealed class RunPauseMenu : MonoBehaviour
             return;
         }
 
-        Time.timeScale = previousTimeScale;
-        AudioListener.pause = wasAudioPaused;
+        RunPause.Set(RunPause.Reason.Menu, false);
         paused = false;
         if (overlay != null)
         {

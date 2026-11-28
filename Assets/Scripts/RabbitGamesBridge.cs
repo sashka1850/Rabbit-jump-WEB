@@ -11,8 +11,8 @@ public sealed class RabbitGamesBridge : MonoBehaviour
     [DllImport("__Internal")] private static extern void RabbitGamesPlaying(int value);
 
     private bool ready, playing, suspended;
-    private float savedScale;
-    private bool savedAudioPause;
+    [Preserve]
+    public void SetLanguage(string language) => RunLanguage.SetPlatform(language);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Install()
@@ -27,6 +27,8 @@ public sealed class RabbitGamesBridge : MonoBehaviour
         // Let the tutorial build its controls and draw its first frame.
         yield return new WaitForEndOfFrame();
         RabbitGamesInit();
+        while (!RunLanguage.PlatformReady) yield return null;
+        yield return new WaitForEndOfFrame();
         RabbitGamesReady();
         ready = true;
         Update();
@@ -38,13 +40,7 @@ public sealed class RabbitGamesBridge : MonoBehaviour
         bool pause = value != 0;
         if (suspended == pause) return;
         suspended = pause;
-        if (pause)
-        {
-            savedScale = Time.timeScale;
-            savedAudioPause = AudioListener.pause;
-        }
-        Time.timeScale = pause ? 0f : savedScale;
-        AudioListener.pause = pause || savedAudioPause;
+        RunPause.Set(RunPause.Reason.Browser, pause);
         Update();
     }
 

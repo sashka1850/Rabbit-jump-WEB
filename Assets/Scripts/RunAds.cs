@@ -1,19 +1,36 @@
 using System;
+using System.Runtime.InteropServices;
 using UnityEngine;
+using UnityEngine.Scripting;
 
 public sealed class RunAds : MonoBehaviour
 {
-
-    internal bool Ready
+    internal enum Result { Closed, Earned, Error }
+    private Action<Result> complete;
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [DllImport("__Internal")] private static extern int RabbitRewardAvailable();
+    [DllImport("__Internal")] private static extern void RabbitRewardShow(string receiver);
+    internal bool Ready => complete == null && RabbitRewardAvailable() != 0;
+#else
+    internal bool Ready => false;
+#endif
+    internal void Show(Action<Result> callback)
     {
-        get
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if (Ready)
         {
-            return false;
+            complete = callback;
+            RabbitRewardShow(gameObject.name);
+            return;
         }
+#endif
+        callback(Result.Error);
     }
-
-    internal void Show(Action<bool> callback)
+    [Preserve]
+    public void RewardFinished(int result)
     {
-        callback(false);
+        var callback = complete;
+        complete = null;
+        callback?.Invoke((Result)result);
     }
 }
