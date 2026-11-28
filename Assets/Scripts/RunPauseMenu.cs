@@ -30,7 +30,7 @@ public sealed class RunPauseMenu : MonoBehaviour
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(800f, 450f);
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-        font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        font = Resources.Load<Font>("RabbitUI");
         menuButton = WoodenUi.CreatePanel("Pause button", canvas.transform, new Vector2(110f, 42f));
         menuButton.pivot = menuButton.anchorMin = menuButton.anchorMax = new Vector2(0f, 1f);
         AddButton(menuButton.GetComponent<Image>(), Open);

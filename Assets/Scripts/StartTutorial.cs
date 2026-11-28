@@ -51,7 +51,7 @@ public sealed class StartTutorial : MonoBehaviour
             return;
         }
 
-        font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        font = Resources.Load<Font>("RabbitUI");
         BuildPanel();
         RunLanguage.Changed += RefreshLanguage;
         RefreshLanguage();

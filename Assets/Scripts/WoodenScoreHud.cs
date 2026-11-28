@@ -22,7 +22,7 @@ public sealed class WoodenScoreHud : MonoBehaviour
         board.pivot = Vector2.one;
         WoodenUi.Block("Divider", board, new Vector2(137f, 2f), Vector2.zero, new Color32(53, 19, 15, 255));
 
-        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        Font font = Resources.Load<Font>("RabbitUI");
         recordLabel = CreateText(string.Empty, font, new Vector2(-35f, 15f), 16, Ivory, TextAnchor.MiddleLeft, 70f);
         scoreLabel = CreateText(string.Empty, font, new Vector2(-35f, -15f), 16, Ivory, TextAnchor.MiddleLeft, 70f);
         recordValue = CreateText(record.ToString(), font, new Vector2(34f, 15f), 25, Gold,
