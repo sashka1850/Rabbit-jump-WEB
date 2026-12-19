@@ -1,0 +1,43 @@
+name: Sky Mail browser prototype
+on:
+  push:
+    branches: [sky-mail-01]
+    paths:
+      - 'Browser/**'
+      - 'Preview/Platforms/*.glb'
+      - 'Preview/Aviator/dist/Aviator.glb'
+      - '.github/workflows/sky-mail-pages.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: sky-mail-pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: Browser/package-lock.json
+      - run: npm ci
+        working-directory: Browser
+      - run: npm test && node tests/route.mjs && npm run build
+        working-directory: Browser
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: Browser/dist
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
