@@ -2,12 +2,13 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {CONFIG,ROUTE,createGame,step,startCharge,releaseCharge,resetCharge} from './mechanics.mjs';
+import {RABBIT_ASSET,RABBIT_CLIPS,beginVisualJump,sampleFlight,inPlaceTracks} from './rabbit-motion.mjs';
 
 const $=id=>document.getElementById(id);
 let manualTest=false;
 let game=createGame(), mode='intro', pointer=null, keyboard=false, acc=0,last=0;
-let loaded=false, started=false, toastUntil=0, activeClip=null, landingUntil=0;
-let rabbit,mixer,anim={},boostPress,models=[];
+let loaded=false, started=false, toastUntil=0, activeClip=null, visualTime=0, jumpVisual=null, landingAge=Infinity, winDelay=null;
+let rabbit,mixer,anim={},motion={},boostPress,models=[];
 let musicEnabled=true,audio;
 const stage=$('stage'),scene=new T.Scene();
 const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
@@ -49,13 +50,16 @@ function prepare(object){
 function clip(key,time=null){
   if(!anim[key])return;
   if(activeClip!==key){
-    if(activeClip)anim[activeClip].stop();
-    anim[key].reset().play();activeClip=key;
+    const previous=activeClip&&anim[activeClip];
+    anim[key].reset().setEffectiveWeight(1).play();
+    if(previous)anim[key].crossFadeFrom(previous,.09,false);
+    activeClip=key;
   }
   if(time!==null){
-    anim[key].paused=true;anim[key].time=time;
-    mixer.update(0);
+    anim[key].paused=true;
+    anim[key].time=Math.min(time,anim[key].getClip().duration);
   } else anim[key].paused=false;
+  visualTime=anim[key].time;
 }
 function toast(text,seconds=3){
   $('toast').textContent=text;$('toast').classList.add('show');
@@ -89,7 +93,7 @@ function setPlaying(){
   $('jump').focus({preventScroll:true});
 }
 function newRun(){
-  inputCancel();game=createGame();last=0;landingUntil=0;
+  inputCancel();game=createGame();last=0;jumpVisual=null;landingAge=Infinity;winDelay=null;
   $('toast').classList.remove('show');toastUntil=0;
   models.forEach((g,i)=>g.position.x=ROUTE[i].center);
   setPlaying();
@@ -111,8 +115,8 @@ function pause(){
 $('pause').onclick=pause;$('restart').onclick=newRun;
 function eventActions(){
   for(const event of game.events){
-    if(event==='jump'){sound(480);landingUntil=0;}
-    if(event==='land'){sound(170,.11,'sine',.04);landingUntil=game.clock+.32;}
+    if(event==='jump'){sound(480);jumpVisual=beginVisualJump(game.vx);landingAge=Infinity;}
+    if(event==='land'){sound(170,.11,'sine',.04);landingAge=0;}
     if(event==='boost'){sound(810,.25,'triangle');toast('Связь <> · следующая тележка ×2',4);}
     if(event==='fall'){
       inputCancel();mode='failed';
@@ -121,7 +125,8 @@ function eventActions(){
     }
     if(event==='win'){
       inputCancel();mode='won';sound(850,.25,'triangle');
-      modal('Маршрут<br>пройден!','Все пять платформ позади.<br>'+game.jumps+' прыжков · '+Math.round(game.clock)+' секунд','Пройти ещё раз',newRun);
+      // Let the final touchdown read before opening the results overlay.
+      winDelay=jumpVisual?.key==='JumpPower'?.78:.43;
     }
   }
 }
@@ -195,13 +200,24 @@ function renderFrame(now){
     }
     if(boostPress)boostPress.position.y=boostPress.userData.home-(game.boost?.14:0);
     rabbit.position.set(game.x,game.y+.02,.12);
-    if(game.status==='won')clip('22_Record');
-    else if(game.status==='failed')clip('20_Tumble');
-    else if(game.charging)clip('06_Charge',(game.charge-1)/6*2.4);
-    else if(game.support===null)clip('09_Flight',Math.min(1.5,Math.max(0,(6.5-game.vy)/9.81)*.9));
-    else if(game.clock<landingUntil)clip('11_SoftLanding',(game.clock-(landingUntil-.32))/.32*.8);
-    else clip('01_Breathe');
-    if(game.status!=='paused')mixer.update(elapsed);
+    if(game.charging)clip('Charge',(game.charge-CONFIG.minimum)/(CONFIG.maximum-CONFIG.minimum)*motion.Charge.duration);
+    else if(jumpVisual&&game.support===null){
+      const key=jumpVisual.key;
+      clip(key,sampleFlight(jumpVisual,game.vy,motion[key]));
+    } else if(jumpVisual&&landingAge<motion[jumpVisual.key].duration-motion[jumpVisual.key].contact){
+      const key=jumpVisual.key;
+      clip(key,motion[key].contact+landingAge);
+    } else clip('Idle');
+    if(game.status!=='paused'){
+      mixer.update(elapsed);landingAge+=elapsed;
+      if(winDelay!==null){
+        winDelay-=elapsed;
+        if(winDelay<=0){
+          winDelay=null;
+          modal('Маршрут<br>пройден!','Все пять платформ позади.<br>'+game.jumps+' прыжков · '+Math.round(game.clock)+' секунд','Пройти ещё раз',newRun);
+        }
+      }
+    }
     const target=Math.max(2.5,Math.min(25,game.x+(innerWidth/innerHeight<.85?2.45:3.55)));
     if(!started)camX=2.5;else camX+=(target-camX)*(1-Math.exp(-elapsed*4.5));
     cameraPose();
@@ -223,7 +239,7 @@ function renderFrame(now){
   requestAnimationFrame(renderFrame);
 }
 async function load(){
-  const [island,cart,wide,hero]=await Promise.all(['Island.glb','Trolley.glb','SwitchIsland.glb','Aviator.glb'].map(glb));
+  const [island,cart,wide,hero]=await Promise.all(['Island.glb','Trolley.glb','SwitchIsland.glb',RABBIT_ASSET].map(glb));
   for(let i=0;i<ROUTE.length;i++){
     const p=ROUTE[i];
     const model=(p.kind==='island'?island:p.kind==='cart'?cart:wide).scene.clone(true);
@@ -245,16 +261,26 @@ async function load(){
     }
     prepare(model);models.push(model);scene.add(model);
   }
-  rabbit=new T.Group();rabbit.scale.setScalar(.54);rabbit.rotation.y=1.13;
+  rabbit=new T.Group();rabbit.scale.setScalar(1.15);rabbit.rotation.y=1.25;
   rabbit.add(hero.scene);prepare(rabbit);
-  // Standard opaque materials keep the existing vertex-painted rabbit intact.
+  hero.scene.traverse(mesh=>{if(mesh.isSkinnedMesh)mesh.frustumCulled=false;});
   scene.add(rabbit);mixer=new T.AnimationMixer(hero.scene);
-  for(const a of hero.animations)anim[a.name]=mixer.clipAction(a);
-  goal();loaded=true;resize();clip('01_Breathe');mixer.update(.1);
+  for(const key of RABBIT_CLIPS){
+    const original=hero.animations.find(a=>a.name===key);
+    if(!original)throw new Error('Missing Rabbit Jump clip: '+key);
+    const action=mixer.clipAction(new T.AnimationClip(key,original.duration,inPlaceTracks(original.tracks)));
+    if(key!=='Idle'){action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;}
+    motion[key]={...original.userData,duration:original.duration};
+    if(key.startsWith('Jump')&&!(motion[key].takeoff<motion[key].contact))
+      throw new Error('Missing contact timing: '+key);
+    anim[key]=action;
+  }
+  goal();loaded=true;resize();clip('Idle');mixer.update(.1);
   $('primary').disabled=false;$('primary').textContent='Отправиться в путь';$('primary').onclick=()=>{unlockSound();setPlaying();};
   if(location.hash==='#test'){
     window.__game={
       state:()=>JSON.parse(JSON.stringify(game)),
+      visual:()=>({name:activeClip,time:visualTime,available:Object.keys(anim),root:hero.scene.getObjectByName('Root').position.toArray()}),
       setManual:value=>{manualTest=value;acc=0;},
       start:newRun,
       advance:seconds=>{for(let i=0;i<Math.round(seconds/CONFIG.fixedStep);i++){step(game);eventActions();}},
