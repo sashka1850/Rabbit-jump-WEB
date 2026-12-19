@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Небесная почта · Rabbit Jump</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh;height:100dvh;background:linear-gradient(180deg,#2687ed,#94bcff 55%,#ffd1b2);color:white;font-family:system-ui,sans-serif}
+body:before{content:"";position:absolute;inset:auto 0 0;height:68%;background:url("data:image/png;base64,%%CLOUDS%%") center bottom /cover no-repeat;z-index:-1;opacity:.82}
+header,footer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;padding:18px 10px}
+header{justify-content:space-between;margin:0 auto;width:min(92%,1024px)}
+strong{font-size:clamp(21px,3vw,32px);letter-spacing:-.05em;text-shadow:0 3px 4px #21336a33}
+small{display:block;font-weight:800;font-size:11px;letter-spacing:.18em;color:#d4f0ff}
+nav{display:flex;padding:5px;border-radius:32px;background:#1a3766db;box-shadow:0 6px 18px #3a20511f}
+button{border:none;background:none;padding:11px 18px;border-radius:26px;font:bold 16px system-ui;color:inherit;cursor:pointer}
+#reset{border:1px solid #ffffff99;font-size:14px;padding:9px 16px}
+button[aria-pressed=true]{color:#52260a;background:linear-gradient(#fff5b8,#ffd268);box-shadow:0 3px 0 #b3632a}
+button:focus-visible{outline:2px solid white}
+main{position:relative;cursor:grab}
+main:active{cursor:grabbing}
+canvas{display:block;position:absolute;inset:0}
+output{position:absolute;top:50%;width:100%;text-align:center}
+footer{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+p{font-size:14px;padding:9px 14px;margin:0;color:#282644;background:#fff9;border-radius:20px;text-align:center}
+@media(max-width:600px),(max-height:520px){header,footer{padding:9px 2px;gap:6px}button{font-size:13px;padding:9px 12px}p{font-size:12px}#reset{font-size:12px}small{font-size:9px}}
+@media(max-height:520px){p{display:none}header strong{font-size:18px}}
+</style>
+</head>
+<body>
+<header><div><small>RABBIT JUMP</small><strong>Небесная почта</strong></div><button id="reset">Сбросить вид</button></header>
+<main><output>Загрузка моделей…</output></main>
+<footer><nav aria-label="Платформа"><button disabled>Остров</button><button disabled>Тележка</button><button disabled>С кнопкой</button></nav>
+<p>Потяните, чтобы повернуть. Масштаб — колёсиком или двумя пальцами.</p></footer>
+<script>window.kit=%%MODELS%%;</script>
+<script>%%VIEWER%%</script>
+</body></html>
