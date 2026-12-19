@@ -4,6 +4,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {CONFIG,ROUTE,createGame,step,startCharge,releaseCharge,resetCharge} from './mechanics.mjs';
 
 const $=id=>document.getElementById(id);
+let manualTest=false;
 let game=createGame(), mode='intro', pointer=null, keyboard=false, acc=0,last=0;
 let loaded=false, started=false, toastUntil=0, activeClip=null, landingUntil=0;
 let rabbit,mixer,anim={},boostPress,models=[];
@@ -179,7 +180,7 @@ addEventListener('resize',resize);
 function renderFrame(now){
   const elapsed=Math.min(.25,Math.max(0,(now-last)/1000||0));last=now;
   if(loaded){
-    if(game.status==='playing'){
+    if(game.status==='playing'&&!manualTest){
       acc+=elapsed;
       while(acc>=CONFIG.fixedStep){step(game);eventActions();acc-=CONFIG.fixedStep;}
     } else acc=0;
@@ -254,6 +255,7 @@ async function load(){
   if(location.hash==='#test'){
     window.__game={
       state:()=>JSON.parse(JSON.stringify(game)),
+      setManual:value=>{manualTest=value;acc=0;},
       start:newRun,
       advance:seconds=>{for(let i=0;i<Math.round(seconds/CONFIG.fixedStep);i++){step(game);eventActions();}},
       hold:()=>startCharge(game),release:()=>releaseCharge(game),

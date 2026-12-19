@@ -32,6 +32,13 @@ jobs:
         working-directory: Browser
       - run: npm test && node tests/route.mjs && npm run build
         working-directory: Browser
+      - name: Save playable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: rabbit-jump-browser
+          path: |
+            Browser/dist
+            Browser/RabbitJump.html
       - uses: actions/configure-pages@v5
         with:
           enablement: true
